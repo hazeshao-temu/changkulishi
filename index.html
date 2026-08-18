@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2510长裤分类集合页</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--dark:#1a1a2e;--darker:#0d1b2a;--card:#16213e;--border:#333;--red:#8B0000;--red-light:#B22222;--gold:#DAA520;--gold-light:#FFD700;--text:#e0e0e0;--text-dim:#888;}
+body{background:var(--dark);color:var(--text);font-family:'Microsoft YaHei','Segoe UI',sans-serif;display:flex;min-height:100vh;}
+.sidebar{width:240px;background:var(--darker);border-right:1px solid var(--border);position:fixed;top:0;left:0;bottom:0;z-index:100;overflow-y:auto;display:flex;flex-direction:column;}
+.sidebar-header{background:linear-gradient(135deg,var(--red),var(--red-light),var(--gold));padding:24px 16px;text-align:center;border-bottom:2px solid var(--gold);position:sticky;top:0;z-index:10;}
+.sidebar-header h1{font-size:20px;color:#fff;text-shadow:1px 1px 3px rgba(0,0,0,0.5);letter-spacing:2px;}
+.sidebar-header .sub{color:var(--gold-light);font-size:11px;margin-top:6px;letter-spacing:1px;}
+.nav-section{border-bottom:1px solid var(--border);}
+.nav-section-title{padding:14px 16px 8px;font-size:14px;font-weight:bold;color:var(--gold);letter-spacing:1px;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;transition:color 0.3s;}
+.nav-section-title:hover{color:var(--gold-light);}
+.nav-section-title .arrow{font-size:10px;transition:transform 0.3s;}
+.nav-section.collapsed .arrow{transform:rotate(-90deg);}
+.nav-section.collapsed .nav-items{display:none;}
+.nav-section-title .icon{font-size:18px;}
+.nav-items{padding:0 0 8px 0;}
+.nav-item{padding:10px 16px 10px 40px;font-size:13px;color:var(--text-dim);cursor:pointer;transition:all 0.3s;border-left:3px solid transparent;position:relative;}
+.nav-item:hover{color:var(--text);background:rgba(218,165,32,0.08);}
+.nav-item.active{color:var(--gold-light);background:rgba(139,0,0,0.2);border-left-color:var(--gold);}
+.nav-item .count{position:absolute;right:16px;top:50%;transform:translateY(-50%);background:var(--card);color:var(--text-dim);padding:2px 8px;border-radius:10px;font-size:11px;}
+.nav-item.active .count{background:var(--red);color:var(--gold-light);}
+.main{flex:1;margin-left:240px;padding:20px 30px;min-width:0;}
+.content-header{background:linear-gradient(135deg,var(--card),var(--darker));border-radius:10px;padding:20px 24px;margin-bottom:20px;border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;position:sticky;top:0;z-index:50;}
+.content-header .title-area h2{font-size:24px;color:var(--gold);letter-spacing:2px;}
+.content-header .title-area .breadcrumb{font-size:13px;color:var(--text-dim);margin-top:4px;}
+.content-header .title-area .breadcrumb b{color:var(--text);}
+.content-header .stats{display:flex;gap:16px;}
+.content-header .stat-box{background:var(--darker);border:1px solid var(--border);border-radius:8px;padding:8px 16px;text-align:center;}
+.content-header .stat-box .num{font-size:22px;font-weight:bold;color:var(--gold);}
+.content-header .stat-box .label{font-size:11px;color:var(--text-dim);margin-top:2px;}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+.card{background:var(--card);border-radius:8px;overflow:hidden;cursor:pointer;transition:all 0.3s ease;border:1px solid var(--border);}
+.card:hover{transform:translateY(-4px);box-shadow:0 8px 20px rgba(218,165,32,0.2);border-color:var(--gold);}
+.card .img-wrap{width:100%;aspect-ratio:3/4;overflow:hidden;background:var(--darker);position:relative;}
+.card .img-wrap img{width:100%;height:100%;object-fit:cover;transition:transform 0.4s;}
+.card:hover .img-wrap img{transform:scale(1.08);}
+.card .img-wrap .loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#444;font-size:11px;}
+.card .img-wrap .num-badge{position:absolute;top:5px;left:5px;background:rgba(139,0,0,0.85);color:var(--gold-light);padding:2px 7px;border-radius:4px;font-size:10px;font-weight:bold;}
+.card .info{padding:6px 8px;}
+.card .info .pid{color:var(--text-dim);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.lightbox{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.92);z-index:1000;justify-content:center;align-items:center;flex-direction:column;}
+.lightbox.active{display:flex;}
+.lightbox img{max-width:85%;max-height:80vh;border-radius:8px;box-shadow:0 0 40px rgba(218,165,32,0.3);}
+.lightbox .lb-info{color:var(--gold);margin-top:12px;font-size:13px;}
+.lightbox .lb-close{position:absolute;top:20px;right:30px;color:#fff;font-size:36px;cursor:pointer;transition:color 0.3s;z-index:1001;}
+.lightbox .lb-close:hover{color:var(--gold);}
+.lightbox .lb-nav{position:absolute;top:50%;transform:translateY(-50%);color:#fff;font-size:48px;cursor:pointer;padding:10px 20px;transition:color 0.3s;user-select:none;z-index:1001;}
+.lightbox .lb-nav:hover{color:var(--gold);}
+.lightbox .lb-prev{left:10px;}
+.lightbox .lb-next{right:10px;}
+.sidebar::-webkit-scrollbar{width:6px;}
+.sidebar::-webkit-scrollbar-track{background:var(--darker);}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+.sidebar::-webkit-scrollbar-thumb:hover{background:var(--gold);}
+.empty-state{text-align:center;padding:80px 20px;color:var(--text-dim);}
+.empty-state .icon{font-size:64px;margin-bottom:16px;opacity:0.3;}
+.empty-state .text{font-size:16px;}
+</style>
+</head>
+<body>
+<div class="sidebar">
+  <div class="sidebar-header">
+    <h1>👖 长裤集合页</h1>
+    <div class="sub">2510 Pants Collection</div>
+  </div>
+  <div id="navContainer"></div>
+</div>
+<div class="main">
+  <div class="content-header">
+    <div class="title-area">
+      <h2 id="pageTitle">请选择分类</h2>
+      <div class="breadcrumb" id="breadcrumb">左侧导航选择裤型和地区查看图片</div>
+    </div>
+    <div class="stats" id="statsArea" style="display:none;">
+      <div class="stat-box"><div class="num" id="totalCount">0</div><div class="label">总图片</div></div>
+      <div class="stat-box"><div class="num" id="loadedCount">0</div><div class="label">已加载</div></div>
+    </div>
+  </div>
+  <div id="galleryWrap">
+    <div class="empty-state"><div class="icon">👈</div><div class="text">请从左侧导航选择裤型和地区查看图片</div></div>
+  </div>
+</div>
+<div class="lightbox" id="lightbox">
+  <span class="lb-close" onclick="closeLightbox()">&times;</span>
+  <span class="lb-nav lb-prev" onclick="navLightbox(-1)">&#8249;</span>
+  <img id="lbImg" src="" alt="">
+  <div class="lb-info" id="lbInfo"></div>
+  <span class="lb-nav lb-next" onclick="navLightbox(1)">&#8250;</span>
+</div>
+<script>
+const data = {
+  "工装裤": {
+    "美洲": [
+      "https://img.kwcdn.com/product/fancy/8401c6d2-27ec-4586-8a8c-2d0811604acd.jpg",
+      "https://img.kwcdn.com/product/fancy/3ddf56a7-27b3-40a9-9d27-fe65d1844ee9.jpg",
+      "https://img.kwcdn.com/product/fancy/76690adc-fcc3-45fe-9661-54e6bc97e83a.jpg",
+      "https://img.kwcdn.com/product/fancy/a63fbd31-c5a8-42f3-b2dc-b082636b84ef.jpg",
+      "https://img.kwcdn.com/product/fancy/f6539d19-3175-437d-a724-453589cbc282.jpg",
+      "https://img.kwcdn.com/product/fancy/1b3d6c6e-9372-4c50-8af8-267a8a58ff9a.jpg",
+      "https://img.kwcdn.com/product/fancy/2c9a2554-e331-41ba-9ec5-cde60e9cb271.jpg",
+      "https://img.kwcdn.com/product/fancy/8719e083-2d9b-4c90-a518-9dde00d2471e.jpg",
+      "https://img.kwcdn.com/product/fancy/37b86d6e-2dd6-4df8-ace5-5c5bbf3b938f.jpg",
+      "https://img.kwcdn.com/product/fancy/04062e57-a2a3-4807-9197-9644aa2231c0.jpg",
+      "https://img.kwcdn.com/product/open/9dc8eb8c65bf46d9a9a6da8c7c7bff90-goods.jpeg",
+      "https://img.kwcdn.com/product/fancy/d89ddf79-faaf-4574-bb0f-28da80f3ea82.jpg",
+      "https://img.kwcdn.com/product/fancy/d8fe06dc-d3ce-46bd-b86a-24f288744c32.jpg",
+      "https://img.kwcdn.com/product/fancy/483c8406-b573-4522-807b-9c4c3850ddf2.jpg",
+      "https://img.kwcdn.com/product/fancy/4c351104-261b-4e3f-a6c0-d4c26d569b6d.jpg",
+      "https://img.kwcdn.com/product/Fancyalgo/VirtualModelMatting/9f3e37591419331de123ced7616c500c.jpg",
+      "https://img.kwcdn.com/product/fancy/8469ac37-9162-4650-a499-8c8c7720802d.jpg",
+      "https://img.kwcdn.com/product/fancy/d06f521f-4594-49ab-b55a-8bb4c8084d3a.jpg",
+      "https://img.kwcdn.com/product/fancy/52cf748b-ead0-4878-afc4-a53f4ffec48a.jpg",
+      "https://img.kwcdn.com/product/fancy/594597da-fac9-4311-8d0e-74bab14e102a.jpg",
+      "https://img.kwcdn.com/product/fancy/809ff0b5-e23e-4ca7-b0fd-43cdab8a4102.jpg",
+      "https://img.kwcdn.com/product/fancy/e2278b5c-acd6-4b4e-8cfd-2c50b14f55fb.jpg",
+      "https://img.kwcdn.com/product/fancy/ae177e57-69a8-4193-af6a-3b0f883f4894.jpg",
+      "https://img.kwcdn.com/product/fancy/295ee6cf-0d86-4051-9b46-2968e93bcfa2.jpg",
+      "https://img.kwcdn.com/product/fancy/832e126a-32e5-4414-b1fc-72f1bf415b9d.jpg",
+      "https://img.kwcdn.com/product/fancy/0c37e956-ca82-4202-84ee-ff2325caac32.jpg",
+      "https://img.kwcdn.com/product/fancy/d2070baf-216d-4f80-bb25-4b8b50f5aa97.jpg",
+      "https://img.kwcdn.com/product/fancy/8c29f1df-8d40-4d0c-8897-e58f58876ea3.jpg"
+    ],
+    "美国": [
+      "https://img.kwcdn.com/product/fancy/0d5c8ca8-480c-4af8-9f0e-87569e00ddad.jpg",
+      "https://img.kwcdn.com/product/fancy/a74142af-e27f-4023-8677-e0141cefdbdb.jpg",
+      "https://img.kwcdn.com/product/fancy/2c9a2554-e331-41ba-9ec5-cde60e9cb271.jpg",
+      "https://img.kwcdn.com/product/fancy/a95ec917-5d2f-4852-ba76-fee7fc592276.jpg",
+      "https://img.kwcdn.com/product/fancy/8719e083-2d9b-4c90-a518-9dde00d2471e.jpg",
+      "https://img.kwcdn.com/product/Fancyalgo/VirtualModelMatting/9f3e37591419331de123ced7616c500c.jpg",
+      "https://img.kwcdn.com/product/fancy/7f5cd8d7-5040-4738-8a71-cee7a7607c66.jpg",
+      "https://img.kwcdn.com/product/fancy/d171f761-75c4-4dd0-8c8d-bb360506b553.jpg",
+      "https://img.kwcdn.com/product/fancy/37b86d6e-2dd6-4df8-ace5-5c5bbf3b938f.jpg",
+      "https://img.kwcdn.com/product/fancy/832e126a-32e5-4414-b1fc-72f1bf415b9d.jpg",
+      "https://img.kwcdn.com/product/fancy/4cccfd36-d266-4ed5-8d31-f6e8bfa1fae3.jpg",
+      "https://img.kwcdn.com/product/fancy/43613502-7003-4d37-8473-082b0ae8c63e.jpg",
+      "https://img.kwcdn.com/product/fancy/7ff21c2f-3a87-48d1-ac60-7c797db0763c.jpg",
+      "https://img.kwcdn.com/product/fancy/68a4e98b-ca7c-4724-8343-0dac536b8e45.jpg",
+      "https://img.kwcdn.com/product/fancy/9cc79f7c-cc1b-4580-bb98-166c807261ec.jpg",
+      "https://img.kwcdn.com/product/fancy/0a1f05b8-6110-4953-9a9e-488f652cf330.jpg",
+      "https://img.kwcdn.com/product/fancy/295ee6cf-0d86-4051-9b46-2968e93bcfa2.jpg",
+      "https://img.kwcdn.com/product/fancy/3884fc7a-b3ff-408e-af6b-1ee57ed9a796.jpg",
+      "https://img.kwcdn.com/product/fancy/07bc8f1a-39e5-44ab-877a-c747036d22d7.jpg",
+      "https://img.kwcdn.com/product/fancy/042bfc47-af80-4502-a428-9b7afbef4691.jpg",
+      "https://img.kwcdn.com/product/fancy/8c29f1df-8d40-4d0c-8897-e58f58876ea3.jpg",
+      "https://img.kwcdn.com/product/fancy/988b0670-72a5-44b6-8ded-5fe1a01b8bee.jpg",
+      "https://img.kwcdn.com/product/fancy/ba938846-0ad9-43c2-84ea-921d2fc10293.jpg",
+      "https://img.kwcdn.com/product/fancy/428c9ff9-a805-4a3d-99b7-94c19e479c79.jpg",
+      "https://img.kwcdn.com/product/fancy/0b29b362-ac71-48b8-b2f7-ac85cfc88cca.jpg",
+      "https://img.kwcdn.com/product/fancy/a88764a5-d88d-4451-93b7-fd34adc188c1.jpg"
+    ],
+    "欧洲&非洲": [
+      "https://img.kwcdn.com/product/fancy/832e126a-32e5-4414-b1fc-72f1bf415b9d.jpg",
+      "https://img.kwcdn.com/product/fancy/9cc79f7c-cc1b-4580-bb98-166c807261ec.jpg",
+      "https://img.kwcdn.com/product/fancy/4b4bf17d-7437-44b2-95d5-f73fbe968e72.jpg",
+      "https://img.kwcdn.com/product/fancy/37b86d6e-2dd6-4df8-ace5-5c5bbf3b938f.jpg",
+      "https://img.kwcdn.com/product/fancy/3ddf56a7-27b3-40a9-9d27-fe65d1844ee9.jpg",
+      "https://img.kwcdn.com/product/fancy/d8fe06dc-d3ce-46bd-b86a-24f288744c32.jpg",
+      "https://img.kwcdn.com/product/fancy/f55bbc4b-3f4f-42f0-ba51-2363642f9016.jpg",
+      "https://img.kwcdn.com/product/fancy/164e0e5c-1eb7-4c23-9197-c64c54f533a1.jpg",
+      "https://img.kwcdn.com/product/fancy/a63fbd31-c5a8-42f3-b2dc-b082636b84ef.jpg",
+      "https://img.kwcdn.com/product/fancy/2c9a2554-e331-41ba-9ec5-cde60e9cb271.jpg",
+      "https://img.kwcdn.com/product/fancy/b2d08163-5dce-4ee1-8acc-04dba36d68ff.jpg",
+      "https://img.kwcdn.com/product/fancy/52806f58-c80d-4172-911f-0290ad23512e.jpg",
+      "https://img.kwcdn.com/product/fancy/be9e7316-b8ee-4f96-a3d4-47ab2bc4c08a.jpg",
+      "https://img.kwcdn.com/product/fancy/295ee6cf-0d86-4051-9b46-2968e93bcfa2.jpg",
+      "https://img.kwcdn.com/product/fancy/1b3d6c6e-9372-4c50-8af8-267a8a58ff9a.jpg",
+      "https://img.kwcdn.com/product/fancy/747e09b2-0e87-4252-9ce6-b21a7ce6b16c.jpg",
+      "https://img.kwcdn.com/product/fancy/3d383524-e195-4de2-b833-cae1c94393be.jpg",
+      "https://img.kwcdn.com/product/fancy/43613502-7003-4d37-8473-082b0ae8c63e.jpg",
+      "https://img.kwcdn.com/product/fancy/8469ac37-9162-4650-a499-8c8c7720802d.jpg",
+      "https://img.kwcdn.com/product/fancy/f6539d19-3175-437d-a724-453589cbc282.jpg",
+      "https://img.kwcdn.com/product/fancy/5fc2ecf1-fc9b-43e3-9d8b-73f4b34e59ac.jpg",
+      "https://img.kwcdn.com/product/fancy/5a5daf7a-b093-4a6b-9b59-92a07ebb2714.jpg",
+      "https://img.kwcdn.com/product/open/9dc8eb8c65bf46d9a9a6da8c7c7bff90-goods.jpeg",
+      "https://img.kwcdn.com/product/fancy/1d37b6e7-ec61-4672-92b6-76d88ebccb8b.jpg",
+      "https://img.kwcdn.com/product/fancy/d06f521f-4594-49ab-b55a-8bb4c8084d3a.jpg",
+      "https://img.kwcdn.com/product/fancy/4de4ad41-97c1-43d5-b725-ad51db116522.jpg",
+      "https://img.kwcdn.com/product/fancy/e330e8dc-423c-4eeb-9cbe-3c55ef119c83.jpg",
+      "https://img.kwcdn.com/product/fancy/a74142af-e27f-4023-8677-e0141cefdbdb.jpg",
+      "https://img.kwcdn.com/product/fancy/876e5fa8-d044-4a35-9610-3c6d2040696b.jpg",
+      "https://img.kwcdn.com/product/fancy/76690adc-fcc3-45fe-9661-54e6bc97e83a.jpg"
+    ]
+  },
+  "休闲裤": {
+    "美洲": [
+      "https://img.kwcdn.com/product/fancy/1cc7ca32-e671-420b-b63f-4c4b4398c8df.jpg",
+      "https://img.kwcdn.com/product/fancy/8852931c-638d-4c2d-8633-b2c3e8b167af.jpg",
+      "https://img.kwcdn.com/product/algo_check/auto/8c2a78695b11d83638f2eb2c1ac8057f1766667743907.jpg",
+      "https://img.kwcdn.com/product/fancy/0b45bbaf-2aad-426a-9d7c-2b48b13dc07c.jpg",
+      "https://img.kwcdn.com/product/fancy/e6d67ec6-cd73-4c95-b3ae-d074a4a5344b.jpg",
+      "https://img.kwcdn.com/product/fancy/231bdc1b-9777-4caa-99aa-dbcde1a0e6c1.jpg",
+      "https://img.kwcdn.com/product/fancy/21269e2f-90be-4a30-980b-6977fc03f8de.jpg",
+      "https://img.kwcdn.com/product/fancy/c4b0a9ac-55db-4afe-b0a1-6c973f75fd1f.jpg",
+      "https://img.kwcdn.com/product/fancy/92137971-82f0-4333-a573-21005e63d8ae.jpg",
+      "https://img.kwcdn.com/product/fancy/3c3dc2d5-c382-4f94-9c82-a11f18c6f7f7.jpg",
+      "https://img.kwcdn.com/product/fancy/5c78564d-122f-4f6b-8fb3-aa21fc4f705c.jpg",
+      "https://img.kwcdn.com/product/fancy/ce637c12-2a05-4e4b-b800-9e451ff93f7b.jpg",
+      "https://img.kwcdn.com/product/fancy/cf06c097-b9ca-4af6-9bf8-79c21167928b.jpg",
+      "https://img.kwcdn.com/product/fancy/e9664ba7-391e-43fb-a667-1fc31103d5b3.jpg",
+      "https://img.kwcdn.com/product/fancy/b9e2ef78-9cd5-468b-8496-8029e506afdf.jpg",
+      "https://img.kwcdn.com/product/fancy/c9067069-9fe2-4190-b5e4-e62bc54ab086.jpg",
+      "https://img.kwcdn.com/product/fancy/eac2569b-6dca-40e4-a6b0-62046de9145f.jpg",
+      "https://img.kwcdn.com/product/fancy/4b953aec-cbe2-41a2-80b3-64edf5317a76.jpg",
+      "https://img.kwcdn.com/product/fancy/da1d69ef-f68e-4230-b148-34f8222c5279.jpg",
+      "https://img.kwcdn.com/product/fancy/ba31370f-e033-4e91-a611-0d11d25c4980.jpg",
+      "https://img.kwcdn.com/product/fancy/d87b949d-0bf9-441b-94c5-a76f4d10c530.jpg",
+      "https://img.kwcdn.com/product/fancy/a52fd3ee-d182-4943-a77c-3f657718b825.jpg",
+      "https://img.kwcdn.com/product/fancy/c9edd6bf-b926-401b-bdd9-381a0e3c465c.jpg",
+      "https://img.kwcdn.com/product/fancy/ba15ec78-cee0-425c-a00f-0895efad5c8a.jpg",
+      "https://img.kwcdn.com/product/fancy/2992e3da-71be-41f0-bb17-82484f163c31.jpg",
+      "https://img.kwcdn.com/product/fancy/1c4651d9-f1a5-439b-83b8-2c483c8676ce.jpg",
+      "https://img.kwcdn.com/product/fancy/4639d77e-2e99-40e5-a619-74cbf73bb8a1.jpg",
+      "https://img.kwcdn.com/product/fancy/f8ea1c1f-5e06-4a55-9cbc-3ef76bd9e10d.jpg",
+      "https://img.kwcdn.com/product/fancy/1fbb56ba-e9f2-444d-9d3c-929c364ec1f0.jpg",
+      "https://img.kwcdn.com/product/fancy/23d782c5-6dc4-4c09-9d6c-25ec3b3e215a.jpg",
+      "https://img.kwcdn.com/product/fancy/132a56c8-19f8-49b2-91aa-4c9c23d6b4ee.jpg",
+      "https://img.kwcdn.com/product/fancy/62055d07-f00a-4885-87e8-9a5d4c868c02.jpg",
+      "https://img.kwcdn.com/product/fancy/7c70f23e-69c8-4464-89ae-39ed11d18c65.jpg",
+      "https://img.kwcdn.com/product/fancy/33b2b9bf-d46b-4569-b853-1c7e44085a7c.jpg",
+      "https://img.kwcdn.com/product/fancy/27e17d17-5c91-4851-9a84-c22f00557b1d.jpg",
+      "https://img.kwcdn.com/product/aisc_image/fancy/pass/50bb02a7-b5d5-4875-99bd-ecb37a4a1004.jpg",
+      "https://img.kwcdn.com/product/fancy/814aecdb-abc0-4834-bd62-6ac3031364a8.jpg",
+      "https://img.kwcdn.com/product/fancy/c9212bde-68e6-441e-9ae5-23153bed1533.jpg",
+      "https://img.kwcdn.com/product/fancy/e6f5b31a-e08b-4ea5-bebf-a50e6359a275.jpg",
+      "https://img.kwcdn.com/product/fancy/ff92cf08-7a6e-4c8e-9130-fcffd9901ea9.jpg",
+      "https://img.kwcdn.com/product/fancy/fae51269-47b9-4e52-b287-e9cbafbbc9f3.jpg",
+      "https://img.kwcdn.com/product/fancy/e89e264b-b292-4f05-bcc8-fa223c1e8378.jpg"
+    ],
+    "美国": [
+      "https://img.kwcdn.com/product/fancy/811cf4f8-afcf-4c62-94e6-1085a7393d40.jpg",
+      "https://img.kwcdn.com/product/fancy/c4b0a9ac-55db-4afe-b0a1-6c973f75fd1f.jpg",
+      "https://img.kwcdn.com/product/fancy/db928211-e9db-4c38-848a-c98d6ad0f945.jpg",
+      "https://img.kwcdn.com/product/open/421721dfa8fc4b5fb2f8a04d037dc132-goods.jpeg",
+      "https://img.kwcdn.com/product/fancy/7e975855-7b8f-46aa-adbd-d5b01c5b0bd8.jpg",
+      "https://img.kwcdn.com/product/algo_check/auto/130861277e2ce058dbd60acbc09392fd1757991538451.jpg",
+      "https://img.kwcdn.com/product/fancy/55f5a803-9f7e-4586-9790-5a5b48b53162.jpg",
+      "https://img.kwcdn.com/product/fancy/f6b2fe25-9b23-4977-a32c-49ef9d372f9c.jpg",
+      "https://img.kwcdn.com/product/fancy/3c581d59-1866-470c-839d-46b95fdc26c6.jpg",
+      "https://img.kwcdn.com/product/open/3b89d82a8b5b42e3b4399bae3a7b6eab-goods.jpeg",
+      "https://img.kwcdn.com/product/fancy/8b44c21a-09b8-482c-a9b2-d4659b802364.jpg",
+      "https://img.kwcdn.com/product/fancy/b25f44a7-0fe6-49d0-9536-3be4318e892f.jpg",
+      "https://img.kwcdn.com/product/fancy/c540ebd3-a52e-42c9-8b09-6b4e3daf5134.jpg",
+      "https://img.kwcdn.com/product/fancy/dec1b20a-def0-4006-afa8-63f2f812ac10.jpg",
+      "https://img.kwcdn.com/product/fancy/ce515c1e-eeb2-4512-b67a-1d6518b479da.jpg",
+      "https://img.kwcdn.com/product/fancy/8ccd6b15-61a4-4436-a984-0a432dcfe1aa.jpg",
+      "https://img.kwcdn.com/product/fancy/a7fae87c-8276-45f9-9af6-481f1ac2cb0f.jpg",
+      "https://img.kwcdn.com/product/fancy/8bcfec0d-70aa-46d5-bbac-de2938656b39.jpg",
+      "https://img.kwcdn.com/product/fancy/d33ba40d-8ac7-4f30-b395-5a2ff02f274a.jpg",
+      "https://img.kwcdn.com/product/fancy/952414fc-ef20-41d6-a53f-42d1092672b8.jpg",
+      "https://img.kwcdn.com/product/fancy/bd31ab0b-8153-49e4-94ad-541a92f4c222.jpg",
+      "https://img.kwcdn.com/product/fancy/a056c80c-593c-4f48-8f14-0395d99ab622.jpg",
+      "https://img.kwcdn.com/product/fancy/ce637c12-2a05-4e4b-b800-9e451ff93f7b.jpg",
+      "https://img.kwcdn.com/product/fancy/64f10e11-b474-4d66-94e4-985f206692bd.jpg",
+      "https://img.kwcdn.com/product/fancy/e6b4cf19-ef57-4c2e-82bc-a7553a935ad6.jpg",
+      "https://img.kwcdn.com/product/fancy/e6f5b31a-e08b-4ea5-bebf-a50e6359a275.jpg",
+      "https://img.kwcdn.com/product/fancy/fe964dae-84fc-4c2e-933b-6f5299534695.jpg",
+      "https://img.kwcdn.com/product/fancy/671a8348-0c75-4501-b949-f4d87c97fdfe.jpg"
+    ],
+    "欧洲&非洲": [
+      "https://img.kwcdn.com/product/fancy/33eca7c1-6022-4b5b-b236-7201098fe469.jpg",
+      "https://img.kwcdn.com/product/fancy/27e17d17-5c91-4851-9a84-c22f00557b1d.jpg",
+      "https://img.kwcdn.com/product/fancy/e6f5b31a-e08b-4ea5-bebf-a50e6359a275.jpg",
+      "https://img.kwcdn.com/product/fancy/a595429c-055c-43e4-a12e-9ded0557e182.jpg",
+      "https://img.kwcdn.com/product/fancy/a188363b-da31-45a7-8a7d-9994cb328be8.jpg",
+      "https://img.kwcdn.com/product/fancy/ebddb6ff-1208-4d41-baf7-e800dd677c67.jpg",
+      "https://img.kwcdn.com/product/fancy/844f87a1-8fef-4265-8f25-cfae1bd08bbb.jpg",
+      "https://img.kwcdn.com/product/fancy/c9067069-9fe2-4190-b5e4-e62bc54ab086.jpg",
+      "https://img.kwcdn.com/product/fancy/29960ee9-b4ff-42ec-ae65-a628caa7fdea.jpg",
+      "https://img.kwcdn.com/product/fancy/1e174e31-2574-42b6-b44f-840c1933635e.jpg",
+      "https://img.kwcdn.com/product/fancy/096702cd-d462-4b4a-8223-5509698e802f.jpg",
+      "https://img.kwcdn.com/product/fancy/814aecdb-abc0-4834-bd62-6ac3031364a8.jpg",
+      "https://img.kwcdn.com/product/fancy/9384ec92-4f24-4d9c-b201-6f531a61fe6f.jpg",
+      "https://img.kwcdn.com/product/fmket/a955299a5977ccbc4e5d8811f58056d4.jpg",
+      "https://img.kwcdn.com/product/fancy/de2e94b9-ecc5-41e3-802f-bf3ec5662d36.jpg",
+      "https://img.kwcdn.com/product/fancy/c4b0a9ac-55db-4afe-b0a1-6c973f75fd1f.jpg",
+      "https://img.kwcdn.com/product/fancy/93f0ad5f-0e75-4b02-a0dc-deb9b8015e5e.jpg",
+      "https://img.kwcdn.com/product/fancy/ab56918f-323d-4e41-9fe1-e8f0d2b3b560.jpg",
+      "https://img.kwcdn.com/product/fancy/1fbb56ba-e9f2-444d-9d3c-929c364ec1f0.jpg",
+      "https://img.kwcdn.com/product/fancy/4225623e-e1c1-4843-bc41-912905083c4b.jpg",
+      "https://img.kwcdn.com/product/fancy/ba15ec78-cee0-425c-a00f-0895efad5c8a.jpg",
+      "https://img.kwcdn.com/product/fancy/92137971-82f0-4333-a573-21005e63d8ae.jpg",
+      "https://img.kwcdn.com/product/fancy/99b9f1bc-3424-4d9d-b164-0bbf860a8a46.jpg",
+      "https://img.kwcdn.com/product/fancy/1b9db685-2351-4e3e-9eb6-e2a103fd57d1.jpg",
+      "https://img.kwcdn.com/product/fancy/9dfc15bd-3271-4419-8630-a1dcbcee2cef.jpg",
+      "https://img.kwcdn.com/product/fancy/553352de-b92c-44b2-af92-4cf9e5357de5.jpg",
+      "https://img.kwcdn.com/product/fancy/4e815988-ed8e-4c30-b14f-d2a15baed83e.jpg",
+      "https://img.kwcdn.com/product/fancy/a70148de-df21-4785-90d8-afa23d082607.jpg",
+      "https://img.kwcdn.com/product/fancy/f4da616e-2fc9-4efd-9ce9-1d497d9ae439.jpg",
+      "https://img.kwcdn.com/product/fancy/9886fb70-cd8a-41f5-b1b7-57f46188d795.jpg",
+      "https://img.kwcdn.com/product/fancy/fc8b37aa-31ad-4d74-a312-ce060f9fef14.jpg",
+      "https://img.kwcdn.com/product/fancy/a7fae87c-8276-45f9-9af6-481f1ac2cb0f.jpg",
+      "https://img.kwcdn.com/product/fancy/656dfdcb-b348-4795-ba0e-9c1c5a5f4273.jpg"
+    ]
+  },
+  "运动长裤": {
+    "美洲": [
+      "https://img.kwcdn.com/product/algo_check/auto/30c7802750dd85449b168fbd2d80fd251753673540767.jpg",
+      "https://img.kwcdn.com/product/fancy/55645267-b465-4dc5-bd87-27c7a5e691b8.jpg",
+      "https://img.kwcdn.com/product/fancy/afc528cd-6b73-492e-93f8-bb627c28df36.jpg",
+      "https://img.kwcdn.com/product/fancy/7f8c70a8-ef5f-42de-848d-26b3d665807a.jpg",
+      "https://img.kwcdn.com/product/fancy/074910bb-8674-4b00-badf-0a6cf9f0cf74.jpg",
+      "https://img.kwcdn.com/product/fancy/b3af2d29-bd04-4e92-b4eb-8b75cdc0dc3e.jpg",
+      "https://img.kwcdn.com/product/algo_check/auto/8c2a78695b11d83638f2eb2c1ac8057f1766667743907.jpg",
+      "https://img.kwcdn.com/product/fancy/b3a11743-3f16-4ee1-91aa-04e95918f753.jpg",
+      "https://img.kwcdn.com/product/fancy/d7a6399d-813f-49d9-94a6-fdcd87a14160.jpg",
+      "https://img.kwcdn.com/product/fancy/ba34b5f4-db1e-4700-8959-1b5cd22bd22c.jpg",
+      "https://img.kwcdn.com/product/open/925d17c16122419297589391b2e0facf-goods.jpeg",
+      "https://img.kwcdn.com/product/fancy/3161da8f-a392-49b7-80aa-aa407532fb68.jpg",
+      "https://img.kwcdn.com/product/fancy/e424f9b3-7957-487e-a7c4-ed937280bb2e.jpg",
+      "https://img.kwcdn.com/product/fancy/840dcdc5-1531-48eb-90e6-6380448d69b0.jpg",
+      "https://img.kwcdn.com/product/fancy/07259d5e-400a-4575-9635-3826709ad5e5.jpg",
+      "https://img.kwcdn.com/product/fancy/95d92eca-0703-42e9-94d4-7d2a5ecad507.jpg",
+      "https://img.kwcdn.com/product/fancy/e7666351-6472-4652-880c-a2b7d5018939.jpg",
+      "https://img.kwcdn.com/product/fancy/100478f5-f8a3-4954-8586-f97d06b90364.jpg",
+      "https://img.kwcdn.com/product/fancy/8be6be99-403d-4d78-ab9e-fdde588c44e8.jpg",
+      "https://img.kwcdn.com/product/fancy/2d284561-d6bc-4d37-b177-5dcc91d85003.jpg",
+      "https://img.kwcdn.com/product/fancy/92883040-618b-4c1f-9782-a260a76c3965.jpg",
+      "https://img.kwcdn.com/product/fancy/19201a4c-1620-4810-9343-892896f79e7c.jpg",
+      "https://img.kwcdn.com/product/fancy/70651f00-1bcf-4771-9c4a-f3bb3a8b2785.jpg",
+      "https://img.kwcdn.com/product/fancy/bfa1203c-ab2a-4725-ad0b-44b7bbc97134.jpg",
+      "https://img.kwcdn.com/product/fancy/540b8dc7-3bac-4cc7-908c-0b8f1f6046fb.jpg",
+      "https://img.kwcdn.com/product/fancy/ba15ec78-cee0-425c-a00f-0895efad5c8a.jpg",
+      "https://img.kwcdn.com/product/fancy/6d7f1596-5384-4948-a3cd-cc632b6dd992.jpg",
+      "https://img.kwcdn.com/product/fancy/6b1c40e3-ee66-4f58-ad21-a412a31b53f5.jpg",
+      "https://img.kwcdn.com/product/fancy/864378c3-8e50-43e0-9b7e-20f43d3bcac1.jpg",
+      "https://img.kwcdn.com/product/fancy/29a8df40-e814-4a2e-9758-939cf4760fe6.jpg",
+      "https://img.kwcdn.com/product/fancy/0b7dc269-6f39-4fcb-92b7-9ea976a245bb.jpg",
+      "https://img.kwcdn.com/product/fancy/9f335690-29c3-4c47-acba-b2593ba7848e.jpg",
+      "https://img.kwcdn.com/product/fancy/004bbad1-c191-44de-a7e7-98ec2a101aff.jpg",
+      "https://img.kwcdn.com/product/fancy/27e17d17-5c91-4851-9a84-c22f00557b1d.jpg",
+      "https://img.kwcdn.com/product/fancy/17fe05b1-54cb-48d8-b6dd-d932ead111ca.jpg",
+      "https://img.kwcdn.com/product/fancy/342bac87-a1c8-4413-9c9a-b1a6953b333e.jpg",
+      "https://img.kwcdn.com/product/fancy/361703e4-fc60-441e-9a82-2870bed7b075.jpg",
+      "https://img.kwcdn.com/product/fancy/661530d4-4a05-44a3-9238-ecf98fba51e7.jpg",
+      "https://img.kwcdn.com/product/Fancyalgo/VirtualModelMatting/19b5b4dcacf69b6e28d7f50871694a70.jpg",
+      "https://img.kwcdn.com/product/fancy/142ce578-b707-4612-b96c-7d7c62c2ac5a.jpg",
+      "https://img.kwcdn.com/product/fancy/593eecde-15c6-4487-884a-b33004ac2214.jpg",
+      "https://img.kwcdn.com/product/fancy/45ecc3ca-9ad5-4d2e-8700-d3cd3c54b5df.jpg",
+      "https://img.kwcdn.com/product/fancy/0071eda7-8dd3-408b-ac7a-6e204ca07122.jpg",
+      "https://img.kwcdn.com/product/open/dec5fe89b41f417996fa3b77fa6da9ca-goods.jpeg",
+      "https://img.kwcdn.com/product/Fancyalgo/VirtualModelMatting/3b1fda37b95c0010529047d972580b3b.jpg",
+      "https://img.kwcdn.com/product/fancy/0aca9018-02a1-402b-8db0-4982f8a3f118.jpg",
+      "https://img.kwcdn.com/product/fancy/d546d818-3b31-4b52-9418-f0912ba7ab57.jpg",
+      "https://img.kwcdn.com/product/fancy/0332b497-764d-48c6-8a69-d8aff593c3ac.jpg",
+      "https://img.kwcdn.com/product/fancy/2ec330c2-2ebf-4aab-ab33-3462a162b1f6.jpg",
+      "https://img.kwcdn.com/product/fancy/51ef220e-d1f0-44f0-b0cf-e44142946639.jpg"
+    ],
+    "美国": [
+      "https://img.kwcdn.com/product/fancy/ab56918f-323d-4e41-9fe1-e8f0d2b3b560.jpg",
+      "https://img.kwcdn.com/product/open/500cb7fb6bdb48bf93dd20e0c59eaec2-goods.jpeg",
+      "https://img.kwcdn.com/product/fancy/2f01ab0f-cf6e-4e06-a3e3-dcfe9da9fe93.jpg",
+      "https://img.kwcdn.com/product/fancy/c0462015-d43b-4aec-a726-d6566f67f252.jpg",
+      "https://img.kwcdn.com/product/fancy/e0c8fdfc-8c69-44d8-ac55-db83b85fdff8.jpg",
+      "https://img.kwcdn.com/product/fancy/23d327a1-7eb0-426d-be48-9c7833c34ef6.jpg",
+      "https://img.kwcdn.com/product/fancy/fddf1e83-9238-473b-854b-7fcad3d90b49.jpg",
+      "https://img.kwcdn.com/product/fancy/3eb46732-83cf-4466-ae28-fb5ca5baec91.jpg",
+      "https://img.kwcdn.com/product/open/90ba2705655545e7bd4dd0e1af382dd7-goods.jpeg",
+      "https://img.kwcdn.com/product/fancy/29a8df40-e814-4a2e-9758-939cf4760fe6.jpg",
+      "https://img.kwcdn.com/product/fancy/a80ea10b-4e2f-4705-8afa-282987f77c92.jpg",
+      "https://img.kwcdn.com/product/fancy/66f2e09b-5ed1-4975-ae64-0b9809254963.jpg",
+      "https://img.kwcdn.com/product/fancy/024b866e-0f5a-468d-ac4e-9069a893cd55.jpg",
+      "https://img.kwcdn.com/product/open/925d17c16122419297589391b2e0facf-goods.jpeg",
+      "https://img.kwcdn.com/product/fancy/efe3150c-d2c3-4653-ad95-92a934bf510e.jpg",
+      "https://img.kwcdn.com/product/fancy/1c7250a1-2398-49e4-a263-b9801cdd60fa.jpg",
+      "https://img.kwcdn.com/product/fancy/03794cad-0609-4adb-bd1e-d4ac0376edf7.jpg",
+      "https://img.kwcdn.com/product/fancy/7cf78ccc-9737-4684-929c-5cddca2ce7dd.jpg",
+      "https://img.kwcdn.com/product/fancy/52f76150-7af6-418e-a2ed-175a183528ea.jpg",
+      "https://img.kwcdn.com/product/fancy/adbd65b8-968c-4db8-a2b9-eaef237284c1.jpg",
+      "https://img.kwcdn.com/product/fancy/70a1c58a-af1f-43c6-a533-3dd48c2a14ce.jpg",
+      "https://img.kwcdn.com/product/fancy/aa387ebd-19ba-4c69-b565-a87bfc930ea1.jpg",
+      "https://img.kwcdn.com/product/fancy/afc528cd-6b73-492e-93f8-bb627c28df36.jpg",
+      "https://img.kwcdn.com/product/fancy/5b92135e-fb7f-4ab8-9ed8-1e2ea5fbc7c8.jpg",
+      "https://img.kwcdn.com/product/fancy/fe21f49d-7444-4190-8968-9a2287696432.jpg",
+      "https://img.kwcdn.com/product/Fancyalgo/VirtualModelMatting/19b5b4dcacf69b6e28d7f50871694a70.jpg"
+    ],
+    "欧洲&非洲": [
+      "https://img.kwcdn.com/product/fancy/1da89546-8941-4977-80f0-d9bcc71ccd82.jpg",
+      "https://img.kwcdn.com/product/fancy/27e17d17-5c91-4851-9a84-c22f00557b1d.jpg",
+      "https://img.kwcdn.com/product/fancy/876d78a5-5b73-4c22-a552-81dfe73719f7.jpg",
+      "https://img.kwcdn.com/product/fancy/c68038c3-5a9f-4325-9aec-ba6ee79d30d2.jpg",
+      "https://img.kwcdn.com/product/fancy/d7a6399d-813f-49d9-94a6-fdcd87a14160.jpg",
+      "https://img.kwcdn.com/product/fancy/bfa1203c-ab2a-4725-ad0b-44b7bbc97134.jpg",
+      "https://img.kwcdn.com/product/fancy/b3a11743-3f16-4ee1-91aa-04e95918f753.jpg",
+      "https://img.kwcdn.com/product/fancy/8dd76e61-d8d2-4909-a527-552f924ea385.jpg",
+      "https://img.kwcdn.com/product/fancy/0433e134-be86-42e2-8a1d-adba4e17bf32.jpg",
+      "https://img.kwcdn.com/product/fancy/eae5dd97-6732-49ff-a183-15493827b87e.jpg",
+      "https://img.kwcdn.com/product/fancy/e424f9b3-7957-487e-a7c4-ed937280bb2e.jpg",
+      "https://img.kwcdn.com/product/fancy/f8dde499-01ab-48c1-8dc8-96b143593357.jpg",
+      "https://img.kwcdn.com/product/fancy/2f370738-b957-45e1-b1d2-ea97b886a0db.jpg",
+      "https://img.kwcdn.com/product/fancy/95d92eca-0703-42e9-94d4-7d2a5ecad507.jpg",
+      "https://img.kwcdn.com/product/fancy/00abfed5-03d2-4c93-97af-c00bebde77bd.jpg",
+      "https://img.kwcdn.com/product/fancy/024b866e-0f5a-468d-ac4e-9069a893cd55.jpg",
+      "https://img.kwcdn.com/product/fancy/fa302c31-2eb9-47ad-a463-b50b346ba9aa.jpg",
+      "https://img.kwcdn.com/product/fancy/afc528cd-6b73-492e-93f8-bb627c28df36.jpg",
+      "https://img.kwcdn.com/product/fancy/3f296a55-69f3-438a-aa09-3bd0950acdcd.jpg",
+      "https://img.kwcdn.com/product/Fancyalgo/VirtualModelMatting/366a9725825078edf111c90551436d4c.jpg",
+      "https://img.kwcdn.com/product/fancy/2041ff85-468f-403c-bb6b-6fe83e9ac355.jpg",
+      "https://img.kwcdn.com/product/fancy/87f531bb-afe9-4764-a41e-60e9a9a6eb08.jpg",
+      "https://img.kwcdn.com/product/fancy/b3f4e0b5-0b41-4284-b696-e6e291616ba6.jpg",
+      "https://img.kwcdn.com/product/fancy/ab56918f-323d-4e41-9fe1-e8f0d2b3b560.jpg",
+      "https://img.kwcdn.com/product/fancy/864378c3-8e50-43e0-9b7e-20f43d3bcac1.jpg",
+      "https://img.kwcdn.com/product/fancy/4b7bb1af-4019-46cf-bd9a-eb651b4795f0.jpg",
+      "https://img.kwcdn.com/product/algo_check/auto/30c7802750dd85449b168fbd2d80fd251753673540767.jpg",
+      "https://img.kwcdn.com/product/open/f3d7cf355e1f4ce3bed7f517e4934968-goods.jpeg",
+      "https://img.kwcdn.com/product/fancy/e2991f72-e71a-438a-b3c2-775e59633a46.jpg"
+    ]
+  },
+  "户外长裤": {
+    "美洲": [
+      "https://img.kwcdn.com/product/fancy/b8948069-e007-4896-9815-bac48bac369b.jpg",
+      "https://img.kwcdn.com/product/fancy/6497a78f-e7d1-41e1-bc8e-ce6e89aa3aff.jpg",
+      "https://img.kwcdn.com/product/fancy/68884fde-b670-4557-bc7f-57ff98411bc8.jpg",
+      "https://img.kwcdn.com/product/Fancyalgo/VirtualModelMatting/721a5a7f42db51b243a20464188d7f1b.jpg",
+      "https://img.kwcdn.com/product/fancy/45d2ad2b-9b6e-47cd-b2d5-8d2aaa7e3e11.jpg",
+      "https://img.kwcdn.com/product/fancy/deebac1a-d4ad-4a3d-87e6-8d844ca8405b.jpg",
+      "https://img.kwcdn.com/product/fancy/39986847-bd7e-4f3f-a261-44f4785f8749.jpg",
+      "https://img.kwcdn.com/product/fancy/30640210-0745-427f-8662-33cafdd85447.jpg",
+      "https://img.kwcdn.com/product/fancy/bc05259b-6b61-46ab-9ebc-94f12fcb4a2d.jpg",
+      "https://img.kwcdn.com/product/fancy/f3b83754-369a-467a-8358-baa08213afef.jpg",
+      "https://img.kwcdn.com/product/fancy/b9e2ef78-9cd5-468b-8496-8029e506afdf.jpg",
+      "https://img.kwcdn.com/product/fancy/4b953aec-cbe2-41a2-80b3-64edf5317a76.jpg",
+      "https://img.kwcdn.com/product/fancy/e94a722f-fffd-4cff-a1a7-81517f50baae.jpg",
+      "https://img.kwcdn.com/product/fancy/02e011c8-c16e-4f86-99d5-169e3229776e.jpg",
+      "https://img.kwcdn.com/product/fancy/1fbb56ba-e9f2-444d-9d3c-929c364ec1f0.jpg",
+      "https://img.kwcdn.com/product/fancy/59dbaa13-f5c6-4e5c-9706-bb0ae7dab893.jpg",
+      "https://img.kwcdn.com/product/fancy/bdaf0eef-1924-46c5-848e-5e0e208532ce.jpg",
+      "https://img.kwcdn.com/product/fancy/2e1ce0b7-8899-4f14-9d7f-87d9bd6594ff.jpg",
+      "https://img.kwcdn.com/product/fancy/970fbf58-2966-4324-a92a-136cdec33b5e.jpg",
+      "https://img.kwcdn.com/product/fancy/3cdf0804-fc0d-4842-b229-d5cd8b8341c2.jpg",
+      "https://img.kwcdn.com/product/fancy/4121651c-f764-451a-9b56-cfa0c7fd8f87.jpg",
+      "https://img.kwcdn.com/product/fancy/32b6d79e-ea1b-4d96-9327-6bbb161aeba8.jpg",
+      "https://img.kwcdn.com/product/fancy/669a4b18-23ab-4ad2-a7fc-d2c283c51234.jpg",
+      "https://img.kwcdn.com/product/fancy/70c5c49b-cb97-4560-857c-208167095fcb.jpg",
+      "https://img.kwcdn.com/product/fancy/c6d9ce81-50b6-427b-bd81-c473bd8ae14c.jpg",
+      "https://img.kwcdn.com/product/fancy/cfeceb08-2c1f-4541-9d15-23cb8bfaa29b.jpg",
+      "https://img.kwcdn.com/product/fancy/fb8eed57-1927-4fda-84f7-6da0b9f197b2.jpg",
+      "https://img.kwcdn.com/product/fancy/9812110b-cefe-4a64-b747-55e7f1817e2e.jpg",
+      "https://img.kwcdn.com/product/fancy/656dfdcb-b348-4795-ba0e-9c1c5a5f4273.jpg"
+    ],
+    "欧洲&非洲": [
+      "https://img.kwcdn.com/product/fancy/deebac1a-d4ad-4a3d-87e6-8d844ca8405b.jpg",
+      "https://img.kwcdn.com/product/fancy/ca5923d1-93a9-476f-91e5-3e04a80213f5.jpg",
+      "https://img.kwcdn.com/product/fancy/bdaf0eef-1924-46c5-848e-5e0e208532ce.jpg",
+      "https://img.kwcdn.com/product/fancy/b8948069-e007-4896-9815-bac48bac369b.jpg",
+      "https://img.kwcdn.com/product/fancy/30640210-0745-427f-8662-33cafdd85447.jpg",
+      "https://img.kwcdn.com/product/fancy/2e4435bf-e3c9-4581-b441-cf6513e44b69.jpg",
+      "https://img.kwcdn.com/product/fancy/dac9e5f8-c9a4-4acf-9bbf-0484903eeffc.jpg",
+      "https://img.kwcdn.com/product/fancy/f3b83754-369a-467a-8358-baa08213afef.jpg",
+      "https://img.kwcdn.com/product/fancy/4117e151-b106-4e14-a89e-434007d63c0d.jpg",
+      "https://img.kwcdn.com/product/fancy/996f48d0-e122-4b84-ba88-2a017014040a.jpg",
+      "https://img.kwcdn.com/product/fancy/8b15b039-f5b4-4815-8fad-aa06ca31ff36.jpg",
+      "https://img.kwcdn.com/product/fancy/b6dbbd69-f03b-4875-9c0f-e68ae244889c.jpg",
+      "https://img.kwcdn.com/product/fancy/1fbb56ba-e9f2-444d-9d3c-929c364ec1f0.jpg",
+      "https://img.kwcdn.com/product/fancy/9dfc15bd-3271-4419-8630-a1dcbcee2cef.jpg",
+      "https://img.kwcdn.com/product/fancy/f1d409b0-4434-415c-86be-61ccb1518bfb.jpg",
+      "https://img.kwcdn.com/product/fancy/81ce1567-4581-4ef0-a7d7-2b02b24516d6.jpg",
+      "https://img.kwcdn.com/product/fancy/e36ba877-3d7b-4d15-a3de-56fd8c019b25.jpg",
+      "https://img.kwcdn.com/product/fancy/2746d130-9b88-447b-b21a-51279145f95c.jpg",
+      "https://img.kwcdn.com/product/fancy/656dfdcb-b348-4795-ba0e-9c1c5a5f4273.jpg",
+      "https://img.kwcdn.com/product/fancy/de17d9a7-da11-40d1-a942-59cde6f79bf4.jpg",
+      "https://img.kwcdn.com/product/fancy/4e7deb48-d858-437c-a68a-dc5e9ac89261.jpg",
+      "https://img.kwcdn.com/product/fancy/943e4d0e-621c-430b-acb8-9e9dd78bc673.jpg",
+      "https://img.kwcdn.com/product/fancy/c2a48ce9-eeac-4370-a3a1-d10a6cde3df6.jpg",
+      "https://img.kwcdn.com/product/fancy/bbec5413-0117-4ebe-8928-2f1b1ecb39db.jpg",
+      "https://img.kwcdn.com/product/fancy/abba1258-b51c-4b46-889e-d5f2d1db026d.jpg",
+      "https://img.kwcdn.com/product/fancy/4b953aec-cbe2-41a2-80b3-64edf5317a76.jpg",
+      "https://img.kwcdn.com/product/fancy/e8b483d2-69ce-4985-a2a3-778f8730f57d.jpg"
+    ],
+    "美国": [
+      "https://img.kwcdn.com/product/fancy/bf5c64f4-aec6-4603-92b5-44f319bfadab.jpg",
+      "https://img.kwcdn.com/product/fancy/656dfdcb-b348-4795-ba0e-9c1c5a5f4273.jpg",
+      "https://img.kwcdn.com/product/fancy/4117e151-b106-4e14-a89e-434007d63c0d.jpg",
+      "https://img.kwcdn.com/product/fancy/f3b83754-369a-467a-8358-baa08213afef.jpg",
+      "https://img.kwcdn.com/product/fancy/2251a594-eb48-47d0-aa2f-00ea35a0c730.jpg",
+      "https://img.kwcdn.com/product/fancy/f11b67eb-a329-4563-8513-01f73fb45111.jpg",
+      "https://img.kwcdn.com/product/fancy/23546557-c7d7-4b14-9070-4ca37ff48c76.jpg",
+      "https://img.kwcdn.com/product/fancy/30499030-068c-450c-80d7-0f3f733c2237.jpg",
+      "https://img.kwcdn.com/product/fancy/a5144552-4de0-4c87-8453-680316db1321.jpg",
+      "https://img.kwcdn.com/product/fancy/742f9040-b2aa-4008-ae52-4e9389f2180e.jpg",
+      "https://img.kwcdn.com/product/fancy/50d8e329-a3fc-44b8-bf6d-e8c4f119af37.jpg",
+      "https://img.kwcdn.com/product/fancy/09f38910-8498-420d-ae53-0dd77c73184f.jpg",
+      "https://img.kwcdn.com/product/fancy/833a4569-40e0-487a-8378-a3d2b809c0e5.jpg",
+      "https://img.kwcdn.com/product/fancy/67da3933-8371-4d01-8288-9a8a237f33c4.jpg",
+      "https://img.kwcdn.com/product/fancy/176c2f46-d54d-43ec-84b3-985a5a3f21cc.jpg",
+      "https://img.kwcdn.com/product/fancy/01e29cc0-1f58-40ec-b5a2-2d822b35759e.jpg",
+      "https://img.kwcdn.com/product/fancy/277a9124-9706-43b4-9dc7-ac9a1b7a6571.jpg",
+      "https://img.kwcdn.com/product/fancy/a0f939f3-76f2-4d33-a431-84921197ca04.jpg",
+      "https://img.kwcdn.com/product/fancy/1fbb56ba-e9f2-444d-9d3c-929c364ec1f0.jpg"
+    ]
+  }
+};
+
+const categoryIcons = {"工装裤":"👖","休闲裤":"👖","运动长裤":"🏐","户外长裤":"🏕"};
+const navContainer = document.getElementById('navContainer');
+let currentCat = null, currentRegion = null;
+let currentUrls = [];
+let loadedCount = 0;
+let currentLbIndex = 0;
+
+// Build navigation
+Object.keys(data).forEach(cat => {
+  const section = document.createElement('div');
+  section.className = 'nav-section';
+  
+  const title = document.createElement('div');
+  title.className = 'nav-section-title';
+  title.innerHTML = '<span class="icon">' + (categoryIcons[cat]||'👖') + '</span><span>' + cat + '</span><span class="arrow" style="margin-left:auto;">▼</span>';
+  title.onclick = () => { section.classList.toggle('collapsed'); };
+  
+  const items = document.createElement('div');
+  items.className = 'nav-items';
+  
+  Object.keys(data[cat]).forEach(region => {
+    const item = document.createElement('div');
+    item.className = 'nav-item';
+    const cnt = data[cat][region].length;
+    item.innerHTML = region + '<span class="count">' + cnt + '</span>';
+    item.onclick = () => selectCategory(cat, region, item);
+    items.appendChild(item);
+  });
+  
+  section.appendChild(title);
+  section.appendChild(items);
+  navContainer.appendChild(section);
+});
+
+function selectCategory(cat, region, el) {
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  currentCat = cat;
+  currentRegion = region;
+  currentUrls = data[cat][region] || [];
+  
+  document.getElementById('pageTitle').textContent = cat + ' · ' + region;
+  document.getElementById('breadcrumb').innerHTML = '<b>' + cat + '</b> / <b>' + region + '</b>';
+  document.getElementById('statsArea').style.display = 'flex';
+  document.getElementById('totalCount').textContent = currentUrls.length;
+  loadedCount = 0;
+  document.getElementById('loadedCount').textContent = 0;
+  
+  renderGallery();
+}
+
+function renderGallery() {
+  const wrap = document.getElementById('galleryWrap');
+  wrap.innerHTML = '';
+  if (currentUrls.length === 0) {
+    wrap.innerHTML = '<div class="empty-state"><div class="text">该分类下暂无图片</div></div>';
+    return;
+  }
+  
+  const gallery = document.createElement('div');
+  gallery.className = 'gallery';
+  
+  currentUrls.forEach((url, idx) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    
+    const shortId = url.split('/').pop().substring(0, 24);
+    
+    card.innerHTML = '<div class="img-wrap">' +
+      '<span class="loading">加载中...</span>' +
+      '<span class="num-badge">#' + (idx+1) + '</span>' +
+      '<img src="' + url + '" alt="图片' + (idx+1) + '" loading="lazy" style="display:none;" ' +
+      'onload="this.style.display=\'block\';this.previousElementSibling.previousElementSibling.style.display=\'none\';onImgLoad()" ' +
+      'onerror="this.parentElement.querySelector(\'.loading\').textContent=\'加载失败\'">' +
+      '</div><div class="info"><div class="pid" title="' + url + '">' + shortId + '</div></div>';
+    
+    card.onclick = () => openLightbox(idx);
+    gallery.appendChild(card);
+  });
+  
+  wrap.appendChild(gallery);
+}
+
+function onImgLoad() {
+  loadedCount++;
+  document.getElementById('loadedCount').textContent = loadedCount;
+}
+
+// Lightbox
+const lightbox = document.getElementById('lightbox');
+const lbImg = document.getElementById('lbImg');
+const lbInfo = document.getElementById('lbInfo');
+
+function openLightbox(index) {
+  currentLbIndex = index;
+  updateLightbox();
+  lightbox.classList.add('active');
+}
+
+function closeLightbox() {
+  lightbox.classList.remove('active');
+}
+
+function navLightbox(dir) {
+  currentLbIndex += dir;
+  if (currentLbIndex < 0) currentLbIndex = currentUrls.length - 1;
+  if (currentLbIndex >= currentUrls.length) currentLbIndex = 0;
+  updateLightbox();
+}
+
+function updateLightbox() {
+  lbImg.src = currentUrls[currentLbIndex];
+  lbInfo.textContent = (currentLbIndex+1) + ' / ' + currentUrls.length + ' · ' + currentCat + ' · ' + currentRegion;
+}
+
+lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+document.addEventListener('keydown', (e) => {
+  if (!lightbox.classList.contains('active')) return;
+  if (e.key === 'Escape') closeLightbox();
+  if (e.key === 'ArrowLeft') navLightbox(-1);
+  if (e.key === 'ArrowRight') navLightbox(1);
+});
+</script>
+</body>
+</html>
